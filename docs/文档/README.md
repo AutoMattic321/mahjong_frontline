@@ -1,6 +1,6 @@
-# 雀阵前线 · Mahjong Frontline（v1.41）
+# 雀阵前线 · Mahjong Frontline（1.0 正式版）
 
-> **版本 v1.41 · 布局修复 · 2026-12-13** ｜ 更新记录见 [CHANGELOG.md](CHANGELOG.md)
+> **版本 1.0 正式版 · 2026-12-13** ｜ 更新记录见 [CHANGELOG.md](CHANGELOG.md)
 
 麻将构筑 × 自动塔防 × 轻度肉鸽。基于项目根目录的《游戏概念设计.md》实现，
 **设计文档未被修改**，作为基准。

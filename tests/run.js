@@ -45,9 +45,9 @@ function unitOf(codes) {
 
 /* ================= 0. 版本 ================= */
 section('版本信息');
-eq(MJF.VERSION, '1.41', '版本号为 1.41');
+eq(MJF.VERSION, '1.0', '版本号为 1.0');
 ok(!!MJF.VERSION_NAME, '有版本名称');
-ok(/^v1\.41/.test(MJF.VERSION_FULL), '完整版本串以 v1.41 开头：' + MJF.VERSION_FULL);
+ok(/^v1\.0/.test(MJF.VERSION_FULL), '完整版本串以 v1.0 开头：' + MJF.VERSION_FULL);
 
 /* ================= 1. 牌面基础 ================= */
 section('牌面与组合识别');

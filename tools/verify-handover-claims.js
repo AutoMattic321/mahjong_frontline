@@ -119,7 +119,8 @@ for (const f of docsInFolder) {
 }
 // 根目录不应再有 .md / .txt
 const rootFiles = fs.readdirSync(ROOT2).filter((x) => fs.statSync(path.join(ROOT2, x)).isFile());
-const strayDocs = rootFiles.filter((x) => /\.(md|txt)$/.test(x));
+// README.md 是 GitHub 仓库门面，放根目录属于预期
+const strayDocs = rootFiles.filter((x) => /\.(md|txt)$/.test(x) && x !== 'README.md');
 ok('根目录没有散落的文档', strayDocs.length === 0, strayDocs.join(', '));
 // 根目录的启动脚本与入口
 for (const f of ['开始游戏.bat', 'start.bat', 'index.html', 'serve.js', '雀阵前线-单文件版.html']) {
