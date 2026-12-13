@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>雀阵前线 · Mahjong Frontline</title>
+<!-- 版本号只显示在游戏内（标题界面底部），浏览器标签不再带版本，避免忘记同步 -->
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #0b0907;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+    touch-action: none;
+  }
+  #game {
+    position: absolute;
+    display: block;
+    image-rendering: auto;
+    cursor: default;
+    touch-action: none;
+  }
+  #boot {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #8a7a66;
+    font-size: 14px;
+    letter-spacing: 2px;
+    text-align: center;
+    line-height: 2;
+    padding: 24px;
+    box-sizing: border-box;
+  }
+  #boot .title { color: #d8ab4e; font-size: 22px; letter-spacing: 6px; margin-bottom: 12px; }
+  #boot code { color: #f2e7d2; background: #241d16; padding: 2px 6px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<canvas id="game" width="1280" height="800"></canvas>
+<div id="boot">正在铺开牌桌…</div>
+
+<script src="src/version.js"></script>
+<script src="src/core/rng.js"></script>
+<script src="src/core/tiles.js"></script>
+<script src="src/core/combos.js"></script>
+<script src="src/core/yaku-db.js"></script>
+<script src="src/core/yaku.js"></script>
+<script src="src/core/content.js"></script>
+<script src="src/core/mods.js"></script>
+<script src="src/core/battle.js"></script>
+<script src="src/core/events.js"></script>
+<script src="src/core/save.js"></script>
+<script src="src/core/game.js"></script>
+<script src="src/core/ai.js"></script>
+<script src="src/render/sprites.js"></script>
+<script src="src/audio/sfx.js"></script>
+<script src="src/render/ui.js"></script>
+<script src="src/render/renderer.js"></script>
+<script src="src/render/codex.js"></script>
+<script src="src/main.js"></script>
+<script>
+  // 启动兜底：如果脚本没加载成功（例如把 index.html 单独拷到了别处），
+  // 不要只留一个黑屏，直接告诉用户怎么办。
+  setTimeout(function () {
+    if (window.MJF && MJF.Game && MJF.Renderer && MJF.Renderer.bgCache) return;
+    var boot = document.getElementById('boot');
+    if (!boot) return;
+    var loaded = window.MJF ? Object.keys(MJF) : [];
+    boot.innerHTML =
+      '<div style="max-width:640px">' +
+      '<div class="title">雀 阵 前 线</div>' +
+      '<div style="color:#c9503c;font-size:15px;margin-bottom:14px">游戏脚本没有加载成功</div>' +
+      '<div style="color:#a89680;font-size:13px;line-height:1.9;text-align:left">' +
+      '常见原因：<br>' +
+      '① 只把 <code>index.html</code> 单独拷了出来，缺少同目录的 <code>src/</code> 文件夹；<br>' +
+      '② 在预览窗口 / 内嵌页面里打开，浏览器禁止加载本地脚本；<br>' +
+      '③ 直接拖进编辑器预览，而不是用浏览器打开。<br><br>' +
+      '解决办法：<br>' +
+      '· 用浏览器打开 <code>雀阵前线-单文件版.html</code>（单文件，拷到哪都能玩）；<br>' +
+      '· 或者双击 <code>start.bat</code>（会起本地服务并打开浏览器）；<br>' +
+      '· 或者双击本目录下的 <code>index.html</code>（保持 src/ 在旁边的位置）。<br><br>' +
+      '已加载模块：' + (loaded.length ? loaded.join(' / ') : '（无）') +
+      '</div></div>';
+  }, 1500);
+</script>
+</body>
+</html>

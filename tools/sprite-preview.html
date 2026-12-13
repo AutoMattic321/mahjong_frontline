@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>雀阵前线 · Sprites 自检</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #14110e; }
+  body {
+    width: 1280px; min-height: 900px; box-sizing: border-box;
+    color: #a89680; font: 13px/1.5 "Microsoft YaHei", system-ui, sans-serif;
+    padding: 8px 8px 24px;
+    background-image:
+      radial-gradient(circle at 20% 0%, #241d17 0%, rgba(36,29,23,0) 55%),
+      radial-gradient(circle at 90% 30%, #1c1712 0%, rgba(28,23,18,0) 60%);
+  }
+  h1 { margin: 2px 0 8px; font-size: 17px; font-weight: 700; color: #f2e7d2; letter-spacing: 1px; }
+  h1 small { font-weight: 400; font-size: 11px; color: #8d7d68; margin-left: 10px; letter-spacing: 0; }
+  section { margin: 0 0 12px; }
+  h2 {
+    margin: 0 0 4px; font-size: 12px; font-weight: 700; color: #d8ab4e;
+    letter-spacing: 1px; display: flex; align-items: baseline; gap: 8px;
+  }
+  h2 span { font-weight: 400; font-size: 10px; color: #8d7d68; letter-spacing: 0; }
+  canvas {
+    display: block; width: 1264px; background: #191410;
+    border: 1px solid #2e251c; border-radius: 6px;
+  }
+</style>
+</head>
+<body>
+<h1>雀阵前线 · 程序化美术自检<small>MJF.Sprites — Canvas 2D 矢量，无外部资源</small></h1>
+<p id="perf" style="margin:0 0 8px 2px;font-size:11px;color:#8d7d68;">性能冒烟：测量中…</p>
+
+<section id="secA"><h2>A · 牌面 96px<span>全部 34 种：m1-m9 / p1-p9 / s1-s9 / z1-z7</span></h2><canvas id="cA" width="1264" height="620"></canvas></section>
+<section id="secB"><h2>B · 牌面 44px<span>中等尺寸：完整画法的下限</span></h2><canvas id="cB" width="1264" height="150"></canvas></section>
+<section id="secC"><h2>C · 牌面 28px<span>小尺寸：轮廓 + 主色 + 主形，重心稳定</span></h2><canvas id="cC" width="1264" height="52"></canvas></section>
+<section id="secD"><h2>D · 敌人<span>大 104px / 中 62px / 小 34px · 统一志怪纸偶语言</span></h2><canvas id="cD" width="1264" height="420"></canvas></section>
+<section id="secE"><h2>E · 图标<span>40 个遗物 / UI 图标，40px</span></h2><canvas id="cE" width="1264" height="156"></canvas></section>
+<section id="secF"><h2>F · 变体<span>牌背 / 发光 / 选中 / 角标 / 变暗 / 抬起 / 受击闪白 / 血条</span></h2><canvas id="cF" width="1264" height="240"></canvas></section>
+<section id="secG"><h2>G · 阵门与格子<span>3 档血量 / 格子状态 / 右向箭头 / 4×8 棋盘示意</span></h2><canvas id="cG" width="1264" height="430"></canvas></section>
+
+<script src="../src/render/sprites.js"></script>
+<script>
+(function () {
+  'use strict';
+  var S = window.MJF && window.MJF.Sprites;
+  if (!S) { throw new Error('MJF.Sprites 未加载'); }
+  var P = S.PALETTE;
+  var T = 2.3; // 固定时间，保证截图可复现
+
+  function ctxOf(id) {
+    var c = document.getElementById(id);
+    return c.getContext('2d');
+  }
+
+  function label(ctx, x, y, text, align, color, size) {
+    ctx.save();
+    ctx.font = (size || 11) + 'px "Microsoft YaHei", system-ui, sans-serif';
+    ctx.fillStyle = color || '#8d7d68';
+    ctx.textAlign = align || 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x, y);
+    ctx.restore();
+  }
+
+  function codes(suit, n) {
+    var out = [];
+    for (var i = 1; i <= n; i++) out.push(suit + i);
+    return out;
+  }
+
+  /* ---------------- A: 96px 全 34 种 ---------------- */
+  (function () {
+    var ctx = ctxOf('cA');
+    var rows = [
+      { tag: '万 m', list: codes('m', 9) },
+      { tag: '筒 p', list: codes('p', 9) },
+      { tag: '条 s', list: codes('s', 9) },
+      { tag: '字 z', list: codes('z', 7) }
+    ];
+    var tw = 96, th = 124, gap = 8, rowH = 152;
+    for (var r = 0; r < rows.length; r++) {
+      var y = 10 + r * rowH;
+      label(ctx, 8, y + th * 0.5, rows[r].tag, 'left', '#d8ab4e', 13);
+      var n = rows[r].list.length;
+      var total = n * (tw + gap) - gap;
+      var startX = 62 + Math.max(0, (1196 - total) / 2);
+      for (var i = 0; i < n; i++) {
+        var x = startX + i * (tw + gap);
+        S.drawTile(ctx, rows[r].list[i], x, y, tw, th, null);
+        label(ctx, x + tw / 2, y + th + 12, rows[r].list[i], 'center', '#8d7d68', 10);
+      }
+    }
+  })();
+
+  /* ---------------- B: 44px ---------------- */
+  (function () {
+    var ctx = ctxOf('cB');
+    var rows = [
+      codes('m', 9).concat(codes('p', 9)),
+      codes('s', 9).concat(codes('z', 7))
+    ];
+    var tw = 44, th = 57, gap = 10, rowH = 72;
+    for (var r = 0; r < rows.length; r++) {
+      var y = 6 + r * rowH;
+      var n = rows[r].length;
+      var total = n * (tw + gap) - gap;
+      var startX = 8 + Math.max(0, (1248 - total) / 2);
+      for (var i = 0; i < n; i++) {
+        var x = startX + i * (tw + gap);
+        S.drawTile(ctx, rows[r][i], x, y, tw, th, null);
+        label(ctx, x + tw / 2, y + th + 8, rows[r][i], 'center', '#7a6b58', 9);
+      }
+    }
+  })();
+
+  /* ---------------- C: 28px ---------------- */
+  (function () {
+    var ctx = ctxOf('cC');
+    var list = codes('m', 9).concat(codes('p', 9), codes('s', 9), codes('z', 7));
+    var tw = 28, th = 36, gap = 8;
+    var total = list.length * (tw + gap) - gap;
+    var startX = 6 + Math.max(0, (1252 - total) / 2);
+    for (var i = 0; i < list.length; i++) {
+      var x = startX + i * (tw + gap);
+      S.drawTile(ctx, list[i], x, 4, tw, th, null);
+      label(ctx, x + tw / 2, 47, list[i], 'center', '#6f6252', 8);
+    }
+  })();
+
+  /* ---------------- D: 敌人 ---------------- */
+  (function () {
+    var ctx = ctxOf('cD');
+    var ids = S.ENEMY_IDS;
+    var names = {
+      paper: 'paper 纸偶', rat: 'rat 急行鼠', turtle: 'turtle 铁甲龟',
+      split: 'split 分裂兽', mini: 'mini 小分裂兽', jammer: 'jammer 干扰者',
+      mirage: 'mirage 迷雾妖', shuffle: 'shuffle 洗牌妖(BOSS)', breaker: 'breaker 断牌兽(BOSS)',
+      thirteen: 'thirteen 十三面相(终BOSS)'
+    };
+    // 大
+    var bigSize = 104, bigStep = 122, y1 = 92;
+    for (var i = 0; i < ids.length; i++) {
+      var x = 66 + i * bigStep;
+      S.drawEnemy(ctx, ids[i], x, y1, bigSize, T + i * 0.37, { hpRatio: 0.68, scale: 1 });
+      label(ctx, x, y1 + 76, names[ids[i]] || ids[i], 'center', '#a89680', 9);
+    }
+    // 中
+    var midSize = 62, midStep = 86, y2 = 218;
+    for (var j = 0; j < ids.length; j++) {
+      var x2 = 66 + j * midStep;
+      S.drawEnemy(ctx, ids[j], x2, y2, midSize, T + 0.6 + j * 0.3, null);
+      label(ctx, x2, y2 + 50, ids[j], 'center', '#7a6b58', 9);
+    }
+    // 小
+    var smSize = 34, smStep = 52, y3 = 322;
+    for (var k = 0; k < ids.length; k++) {
+      var x3 = 66 + k * smStep;
+      S.drawEnemy(ctx, ids[k], x3, y3, smSize, T + 1.1 + k * 0.2, null);
+    }
+    label(ctx, 66 + ids.length * smStep, y3, '小 34px：剪影可辨性', 'left', '#7a6b58', 9);
+    // 战场环境模拟：暗底 + 小血条
+    var bx = 620, by = 372;
+    ctx.save();
+    ctx.fillStyle = '#221b15';
+    ctx.fillRect(600, 350, 640, 62);
+    ctx.restore();
+    for (var m = 0; m < 8; m++) {
+      var ex = 640 + m * 70;
+      S.drawEnemy(ctx, ids[m], ex, by, 46, T + m, { hpRatio: 0.62, flash: m === 2 ? 0.45 : 0 });
+    }
+    label(ctx, 604, 344, '战场模拟：46px + 受击闪白（暗底）', 'left', '#7a6b58', 9);
+  })();
+
+  /* ---------------- E: 图标 ---------------- */
+  (function () {
+    var ctx = ctxOf('cE');
+    var names = [
+      'gold', 'hp', 'heart', 'sword', 'shield', 'speed', 'pause', 'play', 'fast', 'refresh',
+      'lock', 'check', 'cross', 'arrowRight', 'skull', 'crown', 'star', 'target', 'wall', 'triple',
+      'double', 'moon', 'box', 'tag', 'coin', 'cup', 'book', 'scroll', 'seal', 'flag',
+      'flower', 'wind', 'dragon', 'tile', 'spark', 'hourglass', 'shop', 'hand', 'grid', 'noSuchIcon'
+    ];
+    var size = 40, step = 62;
+    for (var i = 0; i < names.length; i++) {
+      var col = i % 20;
+      var row = (i / 20) | 0;
+      var x = 34 + col * step;
+      var y = 38 + row * 74;
+      S.drawIcon(ctx, names[i], x, y, size, null);
+      label(ctx, x, y + 32, names[i], 'center', '#7a6b58', 9);
+    }
+  })();
+
+  /* ---------------- F: 变体 ---------------- */
+  (function () {
+    var ctx = ctxOf('cF');
+    var tw = 72, th = 94;
+    var items = [
+      { code: 'm5', opts: { faceDown: true }, name: '牌背' },
+      { code: 'p3', opts: { glow: P.jade, glowSize: 10 }, name: '发光 jade' },
+      { code: 's7', opts: { glow: P.gold, glowSize: 10, badge: 'run' }, name: '发光 + run' },
+      { code: 'm2', opts: { selected: true }, name: '选中' },
+      { code: 'z6', opts: { dim: 0.65 }, name: 'dim 0.65' },
+      { code: 'p8', opts: { lift: -14, selected: true }, name: 'lift + 选中' },
+      { code: 'm9', opts: { badge: 'pair' }, name: '角标 pair' },
+      { code: 's3', opts: { badge: 'triplet' }, name: '刻子 triplet' },
+      { code: 'z5', opts: { badge: 'quad' }, name: '杠 quad' }
+    ];
+    var step = 104;
+    for (var i = 0; i < items.length; i++) {
+      var x = 44 + i * step;
+      var y = 24;
+      S.drawTile(ctx, items[i].code, x, y, tw, th, items[i].opts);
+      label(ctx, x + tw / 2, y + th + 12, items[i].name, 'center', '#7a6b58', 9);
+    }
+    // 小尺寸变体
+    var row2 = [
+      { code: 'p1', opts: { faceDown: true }, name: '小牌背' },
+      { code: 'm6', opts: { glow: P.crimson, glowSize: 5 }, name: '小发光' },
+      { code: 's9', opts: { selected: true }, name: '小选中' },
+      { code: 'p5', opts: { badge: 'pair' }, name: '小角标' },
+      { code: 'z1', opts: { dim: 0.7 }, name: '小变暗' }
+    ];
+    for (var j = 0; j < row2.length; j++) {
+      var x2 = 44 + j * 74;
+      var y2 = 152;
+      S.drawTile(ctx, row2[j].code, x2, y2, 34, 44, row2[j].opts);
+      label(ctx, x2 + 17, y2 + 54, row2[j].name, 'center', '#7a6b58', 9);
+    }
+    // 敌人变体
+    S.drawEnemy(ctx, 'paper', 470, 168, 56, T, { flash: 0.6, hpRatio: 0.68 });
+    label(ctx, 470, 212, 'flash 0.6', 'center', '#7a6b58', 9);
+    S.drawEnemy(ctx, 'rat', 590, 168, 56, T, { hpRatio: 0.28 });
+    label(ctx, 590, 212, 'hp 28%', 'center', '#7a6b58', 9);
+    S.drawEnemy(ctx, 'shuffle', 730, 168, 68, T, { hpRatio: 0.62 });
+    label(ctx, 730, 212, 'boss 血条', 'center', '#7a6b58', 9);
+    S.drawEnemy(ctx, 'turtle', 866, 168, 56, T, { spawn: 0.45, alpha: 0.9 });
+    label(ctx, 866, 212, 'spawn 0.45', 'center', '#7a6b58', 9);
+    S.drawEnemy(ctx, 'split', 984, 168, 56, T, { alpha: 0.35 });
+    label(ctx, 984, 212, 'alpha 0.35', 'center', '#7a6b58', 9);
+    S.drawEnemy(ctx, 'no-such-enemy', 1108, 168, 56, T, null);
+    label(ctx, 1108, 212, '未知类型', 'center', '#7a6b58', 9);
+    // 朝向翻转
+    S.drawEnemy(ctx, 'rat', 1216, 168, 56, T, { facing: -1 });
+    label(ctx, 1216, 212, 'facing -1', 'center', '#7a6b58', 9);
+  })();
+
+  /* ---------------- G: 阵门 + 格子 + 棋盘 ---------------- */
+  (function () {
+    var ctx = ctxOf('cG');
+    // 阵门
+    S.drawGate(ctx, 138, 66, 226, 100, T, { hpRatio: 1, hitFlash: 0 });
+    label(ctx, 138, 124, 'hp 100%', 'center', '#7a6b58', 9);
+    S.drawGate(ctx, 138, 194, 226, 100, T, { hpRatio: 0.5, hitFlash: 0 });
+    label(ctx, 138, 252, 'hp 50%', 'center', '#7a6b58', 9);
+    S.drawGate(ctx, 138, 322, 226, 100, T, { hpRatio: 0.16, hitFlash: 0.55 });
+    label(ctx, 138, 380, 'hp 16% + 受击', 'center', '#7a6b58', 9);
+
+    // 格子 kind
+    var kinds = ['empty', 'path', 'pathStart', 'pathEnd', 'empty', 'path', 'path', 'path'];
+    var cell = 62, gap = 10;
+    for (var i = 0; i < kinds.length; i++) {
+      var x = 306 + i * (cell + gap);
+      var nm = kinds[i] + (i === 4 ? ' +hover' : '');
+      S.drawCell(ctx, x, 30, cell, cell, { kind: kinds[i], hover: i === 4, t: T, dir: 'right' });
+      label(ctx, x + cell / 2, 30 + cell + 12, nm, 'center', '#7a6b58', 9);
+    }
+    // 格子 state
+    var states = ['valid', 'invalid', 'merge'];
+    for (var j = 0; j < states.length; j++) {
+      var x2 = 306 + j * (cell + gap);
+      S.drawCell(ctx, x2, 140, cell, cell, { kind: 'empty', state: states[j], t: T });
+      label(ctx, x2 + cell / 2, 140 + cell + 12, 'state:' + states[j], 'center', '#7a6b58', 9);
+    }
+    // 方向：4 个 dir 都要能看出来
+    var dirs = ['right', 'down', 'left', 'up'];
+    for (var d = 0; d < dirs.length; d++) {
+      var xd = 306 + d * (cell + gap);
+      S.drawCell(ctx, xd, 250, cell, cell, { kind: 'path', dir: dirs[d], t: T });
+      label(ctx, xd + cell / 2, 250 + cell + 12, 'dir:' + dirs[d], 'center', '#7a6b58', 9);
+    }
+    // 小格 + 路径走廊
+    for (var k = 0; k < 8; k++) {
+      var x3 = 306 + k * 42;
+      var kind3 = k === 0 ? 'pathStart' : k === 7 ? 'pathEnd' : 'path';
+      S.drawCell(ctx, x3, 250, 36, 36, { kind: kind3, t: T, dir: 'right' });
+    }
+    label(ctx, 640, 275, '36px：横向走廊（dir=right）', 'left', '#7a6b58', 9);
+
+    // 4×8 棋盘示意（实际尺寸 90×132）
+    var bx = 40, by = 30, cw = 60, chh = 44;
+    var pathCells = {};
+    for (var rc = 0; rc < 8; rc++) pathCells[rc + ',1'] = 1;
+    for (var rc2 = 0; rc2 < 8; rc2++) pathCells[rc2 + ',3'] = 1;
+    for (var r = 0; r < 4; r++) {
+      for (var c = 0; c < 8; c++) {
+        var kind4 = pathCells[c + ',' + r] ? 'path' : 'empty';
+        if (c === 0 && r === 1) kind4 = 'pathStart';
+        if (c === 7 && r === 1) kind4 = 'pathEnd';
+        S.drawCell(ctx, bx + c * (cw + 3), by + r * (chh + 3), cw, chh, { kind: kind4, t: T, dir: 'right' });
+      }
+    }
+    label(ctx, bx, by - 12, '4×8 横向棋盘示意（阵门在右）', 'left', '#a89680', 10);
+    S.drawGate(ctx, bx + 8 * (cw + 3) + 4, by + 1 * (chh + 3), 54, 44, T, { hpRatio: 0.8 });
+    label(ctx, bx + 8 * (cw + 3) + 31, by + 1 * (chh + 3) + 32, '阵门', 'center', '#7a6b58', 9);
+  })();
+
+  // 性能冒烟：32 张牌 + 12 敌人 + 阵门 + 格子，连续 120 帧
+  (function () {
+    var cv = document.createElement('canvas');
+    cv.width = 960;
+    cv.height = 620;
+    var c = cv.getContext('2d');
+    var codes = [];
+    for (var s = 0; s < 3; s++) {
+      for (var n = 1; n <= 9; n++) codes.push('mps'.charAt(s) + n);
+    }
+    for (var z = 1; z <= 7; z++) codes.push('z' + z);
+    var ids = S.ENEMY_IDS;
+    var frames = 120;
+    function frame(t) {
+      c.clearRect(0, 0, 960, 620);
+      for (var i = 0; i < 32; i++) {
+        var col = i % 4;
+        var row = (i / 4) | 0;
+        var x = 8 + col * 120;
+        var y = 8 + row * 74;
+        S.drawCell(c, x, y, 108, 64, { kind: row === 1 ? 'path' : 'empty', t: t, dir: 'right' });
+        S.drawTile(c, codes[i % codes.length], x + 14, y + 4, 60, 66, { badge: i % 5 === 0 ? 'pair' : null });
+      }
+      for (var j = 0; j < 12; j++) {
+        S.drawEnemy(c, ids[j % ids.length], 60 + (j % 6) * 150, 40 + ((j / 6) | 0) * 90, 72, t + j,
+          j % 4 === 0 ? { hpRatio: 0.6, flash: 0.2 } : { hpRatio: 0.8 });
+      }
+      S.drawGate(c, 840, 530, 200, 90, t, { hpRatio: 0.7, hitFlash: 0.2 });
+    }
+    frame(0);
+    var t0 = performance.now();
+    for (var f = 0; f < frames; f++) frame(f * 0.016);
+    var ms = (performance.now() - t0) / frames;
+    var el = document.getElementById('perf');
+    if (el) {
+      el.textContent = '性能冒烟：32 张牌（60×66）+ 12 敌人（72px）+ 阵门 + 格子，' + frames +
+        ' 帧均值 ' + ms.toFixed(2) + ' ms/帧（headless Edge，1× DPR）';
+    }
+  })();
+
+  // 通过 #y=600 定位、#zoom=2 放大、#at=E 直接跳到某区，便于分段/放大截图
+  var qs = String(location.hash || '') + '&' + String(location.search || '');
+  var mz = /zoom=([\d.]+)/.exec(qs);
+  if (mz) {
+    var z = parseFloat(mz[1]);
+    if (z > 0 && z <= 4) document.documentElement.style.zoom = String(z);
+  }
+  var mat = /at=([A-G])/.exec(qs);
+  if (mat) {
+    var el = document.getElementById('sec' + mat[1]);
+    if (el && el.scrollIntoView) el.scrollIntoView(true);
+  }
+  var m = /y=(\d+)/.exec(qs);
+  var mx = /x=(\d+)/.exec(qs);
+  if (m || mx) {
+    window.scrollTo(mx ? parseInt(mx[1], 10) : window.pageXOffset, m ? parseInt(m[1], 10) : window.pageYOffset);
+  }
+})();
+</script>
+</body>
+</html>

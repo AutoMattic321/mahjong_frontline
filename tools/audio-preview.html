@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>雀阵前线 · 音效自检</title>
+<style>
+  :root {
+    --ink: #14110f;
+    --ink2: #1c1815;
+    --paper: #e8e0d2;
+    --gold: #c8a25a;
+    --gold-dim: #8a6f3e;
+    --jade: #6f9080;
+    --red: #a8443a;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: "Noto Serif SC", "Songti SC", "SimSun", "STSong", serif;
+    min-height: 100%;
+  }
+  body {
+    background-image:
+      radial-gradient(1200px 600px at 12% -10%, rgba(200,162,90,.10), transparent 60%),
+      radial-gradient(900px 500px at 92% 8%, rgba(111,144,128,.08), transparent 62%),
+      repeating-linear-gradient(0deg, rgba(255,255,255,.012) 0 1px, transparent 1px 3px);
+    padding: 26px 30px 40px;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  header { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; border-bottom: 1px solid rgba(200,162,90,.28); padding-bottom: 12px; }
+  h1 { font-size: 22px; letter-spacing: 4px; margin: 0; color: var(--gold); font-weight: 600; }
+  .sub { font-size: 12px; color: rgba(232,224,210,.55); letter-spacing: 1px; }
+  .state {
+    margin-left: auto; font-family: ui-monospace, Consolas, monospace; font-size: 12px;
+    color: rgba(232,224,210,.72); display: flex; gap: 14px; flex-wrap: wrap;
+  }
+  .state b { color: var(--jade); font-weight: 500; }
+  .state .warn { color: #d08a5a; }
+
+  .toolbar {
+    margin: 18px 0 10px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+    padding: 12px 14px; border: 1px solid rgba(200,162,90,.22); background: rgba(255,255,255,.018);
+  }
+  button {
+    font-family: inherit; font-size: 13px; letter-spacing: 1px;
+    background: linear-gradient(180deg, rgba(200,162,90,.16), rgba(200,162,90,.06));
+    color: var(--paper); border: 1px solid rgba(200,162,90,.38);
+    padding: 7px 14px; cursor: pointer; border-radius: 2px;
+    transition: background .12s, border-color .12s, transform .06s;
+  }
+  button:hover { background: linear-gradient(180deg, rgba(200,162,90,.3), rgba(200,162,90,.1)); border-color: var(--gold); }
+  button:active { transform: translateY(1px); }
+  button.on { border-color: var(--gold); color: #12100e; background: linear-gradient(180deg, #d6b06a, #b08b45); }
+  button.ghost { background: transparent; }
+  .ctl { display: flex; align-items: center; gap: 8px; font-size: 12px; color: rgba(232,224,210,.7); letter-spacing: 1px; }
+  input[type=range] { width: 148px; accent-color: #c8a25a; }
+  .val { font-family: ui-monospace, Consolas, monospace; color: var(--gold); width: 34px; display: inline-block; }
+
+  h2 { font-size: 13px; letter-spacing: 3px; color: rgba(200,162,90,.85); margin: 22px 0 10px; font-weight: 500; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+  .sfx {
+    display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px;
+    padding: 9px 11px; text-align: left; min-height: 58px;
+  }
+  .sfx .n { font-size: 13px; letter-spacing: 2px; }
+  .sfx .k { font-family: ui-monospace, Consolas, monospace; font-size: 10px; color: rgba(232,224,210,.42); }
+  .sfx.hi { border-color: var(--gold); }
+  .sfx.hi .n { color: var(--gold); }
+
+  .log {
+    margin-top: 18px; height: 116px; overflow: auto; padding: 10px 12px;
+    font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; line-height: 1.65;
+    background: rgba(0,0,0,.35); border: 1px solid rgba(200,162,90,.16);
+    color: rgba(232,224,210,.62); white-space: pre-wrap;
+  }
+  .log .t { color: rgba(200,162,90,.75); }
+  .log .w { color: #d08a5a; }
+  .hint { margin-top: 10px; font-size: 11.5px; color: rgba(232,224,210,.36); letter-spacing: .5px; line-height: 1.8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>雀阵前线 音效自检</h1>
+    <span class="sub">WebAudio 实时合成 · 无外部资源</span>
+    <div class="state" id="state"></div>
+  </header>
+
+  <div class="toolbar">
+    <button id="btnBgm">▶ 开始 BGM</button>
+    <button id="btnMute" class="ghost">静音：关</button>
+    <div class="ctl">紧张度 <input id="intensity" type="range" min="0" max="100" value="0"><span class="val" id="intVal">0%</span></div>
+    <div class="ctl">总音量 <input id="volume" type="range" min="0" max="100" value="50"><span class="val" id="volVal">50%</span></div>
+    <div class="ctl" style="margin-left:auto">
+      <button id="btnAll" class="ghost">顺序试听全部</button>
+    </div>
+  </div>
+
+  <h2>音效 / SFX</h2>
+  <div class="grid" id="grid"></div>
+
+  <h2>运行日志</h2>
+  <div class="log" id="log"></div>
+  <div class="hint">
+    首次点击任意按钮才会创建 AudioContext（浏览器自动播放策略）。<br>
+    headless 环境没有声卡，只验证代码路径不抛异常、状态可控。
+  </div>
+</div>
+
+<script src="../src/audio/sfx.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var logEl = document.getElementById('log');
+  var stateEl = document.getElementById('state');
+  var MAX_LOG = 40;
+  var lines = 0;
+
+  function stamp() {
+    var d = new Date();
+    function p(n) { return n < 10 ? '0' + n : '' + n; }
+    return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }
+
+  function log(msg, warn) {
+    try {
+      var div = document.createElement('div');
+      var t = document.createElement('span');
+      t.className = 't';
+      t.textContent = '[' + stamp() + '] ';
+      var body = document.createElement('span');
+      if (warn) body.className = 'w';
+      body.textContent = msg;
+      div.appendChild(t);
+      div.appendChild(body);
+      logEl.appendChild(div);
+      if (++lines > MAX_LOG) { logEl.removeChild(logEl.firstChild); lines--; }
+      logEl.scrollTop = logEl.scrollHeight;
+    } catch (e) {}
+  }
+
+  var S = (window.MJF && window.MJF.Sfx) || null;
+  if (!S) {
+    log('sfx.js 未加载：MJF.Sfx 不存在', true);
+    stateEl.innerHTML = '<span class="warn">MJF.Sfx 未加载</span>';
+    return;
+  }
+  log('模块已加载，version=' + S.version + '，音效数 ' + S.SOUND_NAMES.length);
+
+  /* ---------- 音效按钮 ---------- */
+  var LABEL = {
+    click: ['点击', 'UI 点击'],
+    hover: ['悬停', '极轻'],
+    select: ['选中', '选中牌'],
+    place: ['放置', '牌上棋盘'],
+    pickup: ['拿起', '拿起牌'],
+    merge: ['成型', '组合成功'],
+    kan: ['杠', '更隆重'],
+    split: ['拆分', '拆分组合'],
+    hu: ['胡牌！', '最高光'],
+    draw: ['摸牌', '纸摩擦'],
+    shoot: ['普攻', '轻'],
+    shootMagic: ['法术', '空灵'],
+    hit: ['命中', ''],
+    kill: ['击杀', '敌人死亡'],
+    leak: ['漏怪', '低沉鼓'],
+    gold: ['金币', '清脆'],
+    buy: ['购买', '成功'],
+    error: ['不可用', '短促下行'],
+    wave: ['新一波', ''],
+    boss: ['首领登场', '铜锣轰鸣'],
+    win: ['胜利', ''],
+    lose: ['失败', ''],
+    shield: ['护盾', ''],
+    freeze: ['封印', '失效'],
+    tick: ['滴答', '倒计时'],
+  };
+
+  var grid = document.getElementById('grid');
+  var names = S.SOUND_NAMES.slice();
+  var buttons = {};
+
+  for (var i = 0; i < names.length; i++) {
+    (function (name) {
+      var b = document.createElement('button');
+      b.className = 'sfx' + (name === 'hu' ? ' hi' : '');
+      var n = document.createElement('span');
+      n.className = 'n';
+      n.textContent = (LABEL[name] ? LABEL[name][0] : name);
+      var k = document.createElement('span');
+      k.className = 'k';
+      k.textContent = name + (LABEL[name] && LABEL[name][1] ? ' · ' + LABEL[name][1] : '');
+      b.appendChild(n);
+      b.appendChild(k);
+      b.addEventListener('click', function () {
+        S.init();
+        var ok = S.play(name);
+        log('play("' + name + '") → ' + (ok ? 'ok' : 'skipped') + '  ' + JSON.stringify(S.getState()));
+        if (!ok) {
+          var st = S.getState();
+          if (!st.ready) log('AudioContext 不可用（无音频设备或尚未在手势中激活）', true);
+        }
+      });
+      grid.appendChild(b);
+      buttons[name] = b;
+    })(names[i]);
+  }
+
+  /* ---------- BGM / 静音 / 滑杆 ---------- */
+  var btnBgm = document.getElementById('btnBgm');
+  var bgmOn = false;
+  btnBgm.addEventListener('click', function () {
+    S.init();
+    if (!bgmOn) {
+      var ok = S.startBgm();
+      log('startBgm() → ' + ok + '  state=' + S.getState().state, !ok);
+      if (ok) {
+        bgmOn = true;
+        btnBgm.textContent = '■ 停止 BGM';
+        btnBgm.className = 'on';
+      } else {
+        log('BGM 未启动：需要 AudioContext 处于 running', true);
+      }
+    } else {
+      S.stopBgm();
+      bgmOn = false;
+      btnBgm.textContent = '▶ 开始 BGM';
+      btnBgm.className = '';
+      log('stopBgm()');
+    }
+  });
+
+  var btnMute = document.getElementById('btnMute');
+  function renderMute() {
+    var m = S.isMuted();
+    btnMute.textContent = '静音：' + (m ? '开' : '关');
+    btnMute.className = m ? 'on' : 'ghost';
+  }
+  btnMute.addEventListener('click', function () {
+    S.init();
+    S.setMuted(!S.isMuted());
+    renderMute();
+    log('setMuted(' + S.isMuted() + ')');
+  });
+  renderMute();
+
+  var intEl = document.getElementById('intensity');
+  var intVal = document.getElementById('intVal');
+  intEl.addEventListener('input', function () {
+    var x = Number(intEl.value) / 100;
+    S.setBgmIntensity(x);
+    intVal.textContent = Math.round(x * 100) + '%';
+  });
+
+  var volEl = document.getElementById('volume');
+  var volVal = document.getElementById('volVal');
+  volEl.addEventListener('input', function () {
+    var x = Number(volEl.value) / 100;
+    S.setVolume(x);
+    volVal.textContent = Math.round(x * 100) + '%';
+  });
+
+  document.getElementById('btnAll').addEventListener('click', function () {
+    S.init();
+    var idx = 0;
+    (function next() {
+      if (idx >= names.length) { log('顺序试听结束'); return; }
+      var name = names[idx++];
+      S.play(name);
+      setTimeout(next, 260);
+    })();
+  });
+
+  /* ---------- 状态栏 ---------- */
+  var lastStateText = '';
+  function renderState() {
+    try {
+      var st = S.getState();
+      var txt = 'ctx <b>' + st.state + '</b> · volume <b>' + st.volume.toFixed(2) + '</b>' +
+                ' · bgm <b>' + (st.bgm ? 'on' : 'off') + '</b>' +
+                ' · intensity <b>' + st.intensity.toFixed(2) + '</b>' +
+                ' · voices <b>' + (st.sfxVoices || 0) + '/' + (st.bgmVoices || 0) + '</b>';
+      if (txt !== lastStateText) {
+        stateEl.innerHTML = txt;
+        lastStateText = txt;
+      }
+    } catch (e) {}
+  }
+  setInterval(renderState, 200);
+  renderState();
+
+  /* ---------- 主循环：喂 step ---------- */
+  var prev = 0;
+  function frame(ts) {
+    var dt = prev ? (ts - prev) / 1000 : 0.016;
+    prev = ts;
+    if (dt > 0.25) dt = 0.25;
+    S.step(dt);
+    requestAnimationFrame(frame);
+  }
+  try {
+    requestAnimationFrame(frame);
+  } catch (e) {
+    setInterval(function () { S.step(0.05); }, 50);
+  }
+})();
+</script>
+</body>
+</html>

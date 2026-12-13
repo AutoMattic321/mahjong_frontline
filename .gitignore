@@ -1,0 +1,32 @@
+# 依赖与构建产物（不入库）
+node_modules/
+.temp/
+
+# 本地工具链
+.mjf-tools/
+
+# 构建产物
+dist/
+dist-toy/
+build/
+雀阵前线-单文件版.html
+android/build/
+android/dist/
+android/assets/
+
+# 测试/审计时临时截图
+tools/scratch/
+tools/*.png
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/
+
+dist-toy.zip
+
+# ǩ���ļ����������ɣ�����⣩
+*.jks
+*.keystore
